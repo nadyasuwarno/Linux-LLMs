@@ -12,8 +12,8 @@
 #
 # Before step 3: start `python server.py` on the Mac and put its IP below.
 
-SERVER_HOST = "192.168.1.20"      # <- your Mac's IP (server.py prints it)
-SERVER_PORT = 8000
+SERVER_HOST = "150.136.209.22"    # Oracle node (sldllm-node). Mac IP when on the same WiFi
+SERVER_PORT = 9000                # 9000 = open on the Oracle node; 8000 for the Mac server
 PHOTO_PATH = u"E:\\n80_hello.jpg"   # E: = memory card. No card? use u"C:\\Data\\n80_hello.jpg"
 
 import appuifw, e32, camera, graphics, audio, httplib

@@ -1,195 +1,253 @@
-# Untitled_N80: a talking camera from 2006
+# Hello World
 
-A Nokia N80 (Symbian S60, 2006) becomes a networked AI camera. It takes small photos
-and sends them over WiFi to a Mac, where **YOLO** finds objects, **MediaPipe** reads
-facial expressions, and **OpenCV** handles the pictures. The Mac sends back a sentence
-and a picture with boxes drawn on it. The phone shows the picture and says out loud
-what it thinks it sees.
+A Nokia N80 from 2006, switched back on after twenty years in a drawer, learns to see:
+you point it at something, press a key, and it tells you out loud what it sees.
+The old phone is only the eyes and the voice; a laptop nearby (and, at school, a shared
+AI server) does the thinking.
 
-*PSAM 5600 B: Small Linux Devices, Large Language Models. Parsons, Fall 2026.*
+![Hello World system map](docs/hello_world_system_map.png)
 
-```
- Nokia N80  (n80/n80_client.py)            Mac  (server.py)
- ──────────────────────────────            ────────────────────────────────────────
- take 320x240 photo  ── POST /frame ─────▶  OpenCV decode
-                                            YOLO26n: "person 91%, cup 78%"
-                                            MediaPipe: face -> "smiling"
-                                            narrator: "I see a person and a cup.
-                                                       Someone is smiling."
- show + speak (audio.say) ◀── text ───────  (optional: LLM on Oracle node rephrases)
- show boxes  ◀── GET /annotated.jpg ──────  OpenCV draws boxes, shrinks for the N80 screen
-```
-
-## Models and why
-
-| Job | Model | Why this one |
-|---|---|---|
-| What objects are in view | **YOLO26n** (Ultralytics) | "n" = nano: the fastest YOLO, about 30 ms per photo on a laptop CPU. Knows 80 everyday things (person, cup, phone, dog, chair…). Swap in `yolo26s.pt` in `vision/config.py` for more accuracy. |
-| Faces and expressions | **MediaPipe Face Landmarker** | Finds 478 points on each face plus 52 "blendshape" scores (smile, jaw open, brows up…). `vision/detector.py` turns those into one word: smiling, surprised, frowning, sad, mouth open, eyes closed, neutral. |
-| Faces (backup) | **OpenCV YuNet** | A tiny, fast face finder built into OpenCV. Used automatically if MediaPipe isn't available. It finds faces but doesn't read expressions. |
-| Pictures | **OpenCV** | Webcam, resizing to phone size, JPEG in and out, drawing boxes and labels. |
-| Voice | macOS `say` / the phone's `audio.say` | Built in. Nothing to install. |
-| Personality (optional) | **Your node's LLM** (Ollama, e.g. `qwen3.5:4b`) | Rephrases the plain sentence. Off unless you pass `--llm`. |
-
-This detects *that* a person is there and *how their face looks*. It does not recognize
-*who* someone is. That's on purpose.
-
-## Files
-
-```
-vision/config.py      all the settings: models, sizes, port
-vision/detector.py    YOLO + MediaPipe + OpenCV: picture in, results + drawn picture out
-vision/narrator.py    results -> a sentence; decides when to speak; optional LLM
-vision/media.py       phone-sized resize, JPEG, Mac speech
-download_models.py    Step 1: fetch the model files
-run_image.py          Stage 1: one photo, no camera
-run_webcam.py         Stage 2: live on the Mac webcam, at N80 resolution
-server.py             Stage 3: the server the phone talks to (+ browser view)
-fake_phone.py         Stage 3: pretends to be the N80, to test the server
-n80/hello_n80.py      Stage 4: on the phone - speech, camera, WiFi checks
-n80/n80_client.py     Stage 5: on the phone - the real talking camera
-```
+*PSAM 5600 B: Small Linux Devices, Large Language Models. Parsons, Fall 2026.
+The concept behind the work is in [STATEMENT.md](STATEMENT.md).*
 
 ---
 
-## Part A: run it on the Mac
+## 1. Why a 2006 phone
 
-Run each block in **Terminal**, inside this folder. Don't move on until you see the
-"✅ worked when" result.
+The **Nokia N80** came out in 2006. It was one of Nokia's flagship
+"multimedia computers": a slider phone with a big screen, a good camera and Wi-Fi,
+years before the iPhone made all of that normal. It runs **Symbian S60 3rd Edition**, and
+Nokia's own port of Python, **PyS60**, lets you write small programs for it.
 
-### A0. One-time setup
+| It can | It can't |
+|---|---|
+| take photos with its 3-megapixel camera | run any AI model: its processor is far too slow |
+| show pictures and text on its 352 × 416 screen | join modern Wi-Fi (WPA3, school log-in pages) |
+| speak any sentence with its built-in voice (`audio.say`) | open modern secure websites |
+| talk to a laptop over **Bluetooth** | run modern Python: PyS60 is based on Python 2.2 |
 
-```bash
-python3 --version
-```
-You need **3.10–3.12**. If it's missing or older, install Python 3.12 from
-[python.org/downloads](https://www.python.org/downloads/macos/) and open a new Terminal window.
+So the phone does what it's good at (looking and talking) and sends everything else to
+a laptop. That split is the whole design of this project.
+
+## 2. What we're exploring
+
+- **Can obsolete hardware take part in today's AI?** Not by running models, but as a
+  body: eyes, a voice and a key to press.
+- **What does it mean for a machine to "learn" from the people around it?** Here it
+  remembers what it saw, can be taught people's faces, and writes a daily diary.
+- **Where should the thinking happen?** On the laptop (private, offline), or on a
+  shared school server (faster for the laptop, shared with classmates)?
+
+## 3. How it works: one photo's journey
+
+Follow a single photo, from the key press to the spoken sentence. Times are measured
+on this project's own runs.
+
+| # | Where | What happens | Time |
+|---|---|---|---|
+| 1 | **N80** · `n80/bt_camera.py` | You press the center key. The phone freezes the frame on screen and saves it as a small 320 × 240 JPEG (5–11 KB). | instant |
+| 2 | **Bluetooth** | The phone sends `IMG <size>` and the photo to the laptop, on Bluetooth channel 20. | 0.1–0.2 s |
+| 3 | **Laptop** · `bt_bridge.py` | The bridge receives the photo and hands it to the server. | instant |
+| 4 | **Laptop** · `server.py` + `vision/detector.py` | **YOLO** lists everyday objects ("cup", "person"); **YuNet** finds faces; **SFace** checks them against people you taught (`vision/people.py`). | ~50 ms |
+| 5 | **Laptop** · `vision/scene.py` | A **vision-language model** (Qwen, running in Ollama) gets the photo, YOLO's guesses, any names, and the last 5 things it saw. It answers with the specific objects and one sentence: *"A Mintia mint tin held in a hand."* If it fails, DT Compute answers instead. | 0.7–1.9 s |
+| 6 | **Laptop** · `vision/history.py` | The photo and the sentence are saved to the history; the sighting goes into the memory for the next prompts. | instant |
+| 7 | **Bluetooth** → **N80** | The sentence goes back as one line of text. The phone shows it, says it out loud, holds it for 3 seconds, then returns to the live camera. | 2–4 s (speaking) |
+
+Meanwhile the **dashboard** at http://localhost:8000 shows the photo, the sentence, the
+history of everything captured, and the diary. Once a day, **DT Compute** reads the
+day's history (text only) and writes a diary entry in the phone's voice
+(`vision/diary.py`).
+
+Why two kinds of model? **YOLO** is fast but only knows 80 generic things, so it would
+call a mint tin a "cell phone". The **vision-language model** is slower but can read
+brands and name specific objects. YOLO runs on every photo; the VLM is asked when the
+scene changed, or whenever you press the key on the phone.
+
+## 4. What you need
+
+| | Notes |
+|---|---|
+| **Nokia N80** | With a memory card (drive `E:`). Secondhand ones are cheap. |
+| **A Mac** | Apple Silicon recommended. Needs about 5 GB of disk and ~5 GB of free memory while running. |
+| **PyS60 1.4.5** on the phone | Python for S60 3rd Edition (see step 6 below). |
+| **Ollama** + the `qwen3.5:4b` model | Runs the vision model on the Mac. 3.7 GB download. |
+| **Tailscale** *(optional)* | Only to reach DT Compute, the school's shared AI server. |
+
+**Cost:** nothing beyond the phone. Every model and tool here is free, and DT Compute is
+lent free to The New School's students, faculty and staff.
+
+## 5. Run it
+
+Do each step once, in order. Run the commands in Terminal, inside this folder.
+
+**1. Python packages** (a private "box" for this project, so nothing mixes with the rest of your Mac):
 
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
-python download_models.py
 ```
-- `venv` makes a private box for this project's packages, so they don't mix with anything else on your Mac.
-- `source .venv/bin/activate` steps into that box. **Do this every time you open a new Terminal window.** Your prompt starts with `(.venv)` when you're in it.
-- `pip install` downloads YOLO, MediaPipe, OpenCV and Flask. The first time takes a few minutes and about 1 GB.
-- `download_models.py` fetches the three model files into `models/`.
+```bash
+.venv/bin/pip install -r requirements.txt
+```
 
-✅ **Worked when** the last line says `All models ready.`
+The first install takes a few minutes and about 1 GB (YOLO brings PyTorch and OpenCV).
 
-### A1. Stage 1: one photo
-
-Put a few of your own photos in `samples/` (people, a mug, a laptop…), then:
+**2. Model files** (YOLO, face finder, face fingerprints):
 
 ```bash
-python run_image.py samples/YOURPHOTO.jpg --phone
+.venv/bin/python download_models.py
 ```
-`--phone` shrinks the photo to 320×240 first, like the N80 will.
 
-✅ **Worked when** it prints `faces: mediapipe`, a list of objects, a `Says:` line, and saves
-`samples/YOURPHOTO_annotated.jpg` with boxes on it.
+✅ Worked when the last line says `All models ready.`
 
-### A2. Stage 2: live webcam
+**3. The vision model.** Install Ollama from [ollama.com](https://ollama.com), open it,
+then:
 
 ```bash
-python run_webcam.py
+ollama pull qwen3.5:4b
 ```
-A window shows your webcam at N80 resolution with boxes and labels, and the Mac speaks when
-the scene changes. Smile at it, open your mouth, hold up a cup. Press **q** to quit.
-The first time, macOS asks to let Terminal use the camera: allow it and run again.
 
-✅ **Worked when** it says things like "I see a person. Someone is smiling."
+**4. Try it without the phone.** Watch your Mac's webcam at N80 size:
 
-### A3. Stage 3: server + fake phone (two Terminal windows)
-
-Window 1:
 ```bash
-source .venv/bin/activate
-python server.py
+.venv/bin/python run_webcam.py
 ```
-Leave it running. Note the `phone on WiFi: http://192.168.x.x:8000` line: that's your
-Mac's address. If macOS asks whether Python may accept incoming connections, click **Allow**.
 
-Window 2:
+Press **q** to quit. The first time, allow Terminal to use the camera.
+
+**5. Pair the N80 with the Mac.** On the phone: **Connectivity → Bluetooth → Paired
+devices → Options → New paired device**, pick your Mac.
+
+**6. Python on the phone.** Phone: **Menu → Tools → App. mgr. → Options → Settings →
+Software installation → All**. Then install the **PyS60 1.4.5 for S60 3rd Edition**
+packages (`.sis`): first the Python runtime, then the Python Script Shell. Archived
+copies are online; check where they come from before installing. If it says
+**"Certificate expired"**, set the phone's date to 2008, install, then set it back.
+
+**7. Put the camera script on the phone.** Send `n80/bt_camera.py` to the phone and
+install it to `E:\Python\`:
+
 ```bash
-source .venv/bin/activate
-python fake_phone.py
+open -a "Bluetooth File Exchange" n80/bt_camera.py
 ```
-Open **http://localhost:8000** in your browser to watch what the "phone" sees.
 
-✅ **Worked when** window 2 prints `round trip … ms -> I see …` and the browser page updates.
+(Or copy it onto the memory card with a card reader.) **Every time `bt_camera.py`
+changes, send it again**: the phone runs its own copy. Everything else runs on the Mac.
 
-**This is the finish line for the Mac side.** The real N80 sends the same requests
-`fake_phone.py` sends, so if this works, the Mac is ready for the phone.
+**8. Every session after that:**
 
----
+1. Phone: **Python → Options → Run script → bt_camera.py**. Wait for
+   `Waiting for Mac (ch 20)`.
+2. Mac:
 
-## Part B: bring in the Nokia N80
+```bash
+./start_n80.sh
+```
 
-### B1. Get Python running on the phone
+It starts the server, opens the dashboard in your browser, and connects to the phone.
 
-1. Charge the phone and insert a memory card (drive `E:`).
-2. Phone: **Menu → Tools → App. mgr. → Options → Settings → Software installation → All**.
-3. Install, in this order, the **PyS60 for S60 3rd Edition** packages (`.sis` files):
-   the Python runtime, then the Python Script Shell. Version **1.4.5** is the classic one
-   for the N80. Archived copies are online; check where they come from before installing.
-4. If it says **"Certificate expired"**, set the phone's date to 2008, install, then set it back.
+3. When the phone says `Center/5 or Options>Take photo`, press the center key.
 
-✅ **Worked when** a "Python" app appears in the phone's menu and opens.
+✅ Worked when the phone says what it sees, and the photo appears on the dashboard.
 
-### B2. Put the WiFi somewhere the N80 can join
+## 6. Frameworks and models
 
-The N80 only knows old WiFi security (WEP/WPA, maybe WPA2) and can't use WPA3 or
-captive-portal networks like a school's. Simplest option: a **phone hotspot** or old router
-set to **WPA2-Personal**, with **both the Mac and the N80 on it**.
+| What | Used for | Runs on |
+|---|---|---|
+| **PyS60 1.4.5** (Python for S60) | the phone's program: camera, screen, voice, Bluetooth | N80 |
+| **Bluetooth RFCOMM** via PyObjC `IOBluetooth` | the phone ↔ laptop link | both |
+| **Flask** | the server and the dashboard | Mac |
+| **YOLO26s** (Ultralytics) | fast list of 80 everyday objects, on every photo | Mac |
+| **OpenCV YuNet** | finding faces | Mac |
+| **OpenCV SFace** | face "fingerprints", to recognize people you taught | Mac |
+| **MediaPipe Face Landmarker** | facial expressions (smiling, surprised…). It crashes on some Macs; the system then uses YuNet and skips expressions | Mac |
+| **Qwen 3.5 4B** in **Ollama** | the vision-language model: names specific objects, writes the sentence | Mac |
+| **d12-qwen-flash** on **DT Compute** (via **Tailscale**) | backup for photos; writes the daily diary | school server |
 
-✅ **Worked when** the N80's web browser can open a page on that network.
+## 7. Files
 
-### B3. Stage 4: hello_n80.py
+```
+n80/bt_camera.py      ON THE PHONE. Camera, screen, voice, Bluetooth. Capture → read (3 s) → reset.
+n80/n80_client.py     ON THE PHONE. The older Wi-Fi version, kept for later.
 
-1. On the Mac, start `python server.py` and note its IP address.
-2. Open `n80/hello_n80.py` and set `SERVER_HOST = "…"` to that IP.
-3. Copy the file to the phone's memory card in **`E:\Python\`**. Use a card reader, USB
-   "mass storage" mode, or Bluetooth.
-4. On the phone: **Python → Options → Run script → hello_n80.py**. Pick your WiFi when asked.
+start_n80.sh          The one command to run: starts server.py and bt_bridge.py, opens the dashboard.
+bt_bridge.py          Bluetooth ⇄ server: photos in, sentences out.
+bt_rfcomm.py          Opens the Bluetooth channel to the phone (macOS IOBluetooth).
+server.py             The brain + the dashboard at http://localhost:8000.
 
-✅ **Worked when** the phone says "Hello", shows a photo it just took, and prints `Mac says: ok`.
-Each of the three checks tells you which part works, so if one fails, you know exactly where.
+vision/config.py      Every setting in one place: models, thresholds, which AI goes first.
+vision/detector.py    YOLO objects + face finding, and drawing boxes.
+vision/scene.py       When the scene changes: asks the vision model (local, then DT). Keeps the memory.
+vision/people.py      Face memory: teach a name, recognize, forget.
+vision/history.py     Every photo + what was said, for the dashboard.
+vision/diary.py       The daily diary, written by DT Compute.
+vision/narrator.py    The plain sentence when no AI answers ("I see a cup.").
+vision/media.py       Resizing, JPEG, Mac speech.
 
-### B4. Stage 5: the talking camera
+download_models.py    Fetches the model files into models/.
+run_image.py          Test: one photo, no phone.        (.venv/bin/python run_image.py photo.jpg --phone)
+run_webcam.py         Test: live Mac webcam at N80 size.
+fake_phone.py         Test: pretends to be the N80 (Wi-Fi version), to check the server.
 
-1. Set `SERVER_HOST` in `n80/n80_client.py` too, then copy it to `E:\Python\`.
-2. Run it, then **Options → Start**, and pick your WiFi.
+docs/                 The system map.
+archive/              Early experiments on the way here (see archive/README.md).
+models/  samples/     Downloaded models; your photos, history, faces and diary (private, not in git).
+```
 
-✅ **Worked when** the phone shows photos with boxes drawn on them and says what it sees.
-Open http://localhost:8000 on the Mac to watch the same stream. Expect roughly one update
-every 1–3 seconds: that's the old WiFi and camera, not the models.
+## 8. Privacy and ethics
 
----
+The camera sees people, so it matters what it keeps and where it goes.
 
-## Tuning and next steps
+| What | Where it is kept | Leaves the laptop? |
+|---|---|---|
+| Photos + sentences (history) | `samples/history/` | No |
+| What it saw recently (memory) | `samples/scene_log.jsonl` | No |
+| Face fingerprints of people you taught | `samples/people.json` | No |
+| Diary entries | `samples/diary/` | The day's **text** goes to DT Compute to write it |
+| A photo, when the local model fails | not kept | **Yes**, to DT Compute as a backup |
 
-- **Faster:** lower `PHOTO_SIZE` / `JPEG_QUALITY` in `n80_client.py`, or `YOLO_IMGSZ` in `vision/config.py`.
-- **Expressions:** adjust the thresholds in `expression_from_blendshapes()` in `vision/detector.py`.
-- **Personality (Week 11):** run a model on your Oracle node, open the tunnel
-  `ssh -L 11434:127.0.0.1:11434 <your-node>`, then `python server.py --llm`.
-  If the node doesn't answer within 6 s, the plain sentence is used, so the camera never stalls.
-- **Recognize new things:** YOLO can be retrained on your own objects later. That's a separate project stage.
+- **`samples/` is never uploaded to GitHub** (it's in `.gitignore`).
+- **Ask before you teach someone's face.** Teaching stores a fingerprint of their face.
+  **Forget** on the dashboard deletes it, and **Delete** removes any photo from the
+  history and from the memory.
+- **DT Compute** keeps no prompts, answers or photos: it records only who used a box,
+  when, and how many requests ([its own guide](http://100.95.113.72:8800/guides/keeps),
+  reachable over Tailscale).
+- **It guesses.** Its descriptions, especially of people, are guesses from a small,
+  dim photo. It can be wrong, and it can be confidently wrong.
 
-## Troubleshooting
+## 9. Limits, troubleshooting, next steps
 
-| Symptom | Likely cause |
+**Known limits**
+- Dark rooms: the N80's camera is weak, and the model will say it sees nothing.
+- The phone's voice is slow (2–4 s a sentence), so expect a photo every 5–6 seconds.
+- Face recognition needs a face close to the camera, and 3–5 taught photos from
+  different angles.
+
+**When something goes wrong**
+
+| Symptom | Fix |
 |---|---|
-| `faces: yunet` instead of `mediapipe` | `models/face_landmarker.task` is missing: run `python download_models.py` again. |
-| `command not found: python` | Use `python3`, or activate the venv first (`source .venv/bin/activate`). |
-| `Can't open the camera` | System Settings → Privacy & Security → Camera → allow Terminal. |
-| Phone: `Can't reach Mac` | Not on the same WiFi, wrong IP in `SERVER_HOST`, server not running, or the macOS firewall blocked Python. Test from the Mac first: `curl http://<IP>:8000/ping`. |
-| Phone: `KErrNotFound` / camera errors | Close the phone's own Camera app. Only one app can use the camera at a time. |
-| Address changes each day | Home WiFi hands out addresses. Check the `phone on WiFi:` line and update `SERVER_HOST`. |
+| `python: command not found` from `start_n80.sh` | The project folder moved. `start_n80.sh` uses `.venv/bin/python`; if the venv itself is broken, delete `.venv` and redo step 1. |
+| Phone: `Channel 20 is busy` | An old copy of the script is still running. Restart the phone. |
+| Phone screen shows an old message (e.g. `Press center key to shoot`) | The phone has an old `bt_camera.py`. Send it again (step 7). |
+| The center key does nothing | Use **Options → Take photo**. |
+| It hangs after a few photos | Read `E:\Python\n80_log.txt` on the phone: the last line says which step stopped. |
+| The bridge stops with no message | macOS blocked Bluetooth for that app. Run `./start_n80.sh` from Terminal or VS Code and allow Bluetooth. |
+| `faces: yunet` instead of `mediapipe` | MediaPipe crashed on this Mac. Everything works, except expressions. |
+| Logs | `server.log` and `bridge.log` in this folder; the phone's log is `E:\Python\n80_log.txt`. |
 
-## Attribution
+**Next steps**
+- Teaching on the keypad: the phone asks *"What is this?"* and you type the answer
+  (the idea in [STATEMENT.md](STATEMENT.md)).
+- A switch to send photos to DT Compute first when at school.
+- The Wi-Fi version (`n80/n80_client.py`) for places where Bluetooth is awkward.
 
-Co-authored with **Claude Opus 5.5** (Anthropic). Every commit where a model contributed
-carries a `Co-Authored-By:` trailer naming it, per the course's attribution policy.
-YOLO26 is © Ultralytics (AGPL-3.0). MediaPipe is © Google (Apache-2.0). OpenCV and YuNet are Apache-2.0.
+## 10. Credits
+
+By [@nadyasuwarno](https://github.com/nadyasuwarno), for PSAM 5600 B at Parsons.
+Co-authored with **Claude Opus 5.5** (Anthropic); every commit where a model contributed
+carries a `Co-Authored-By:` line naming it, per the course's attribution policy.
+
+YOLO26 is © Ultralytics (AGPL-3.0). MediaPipe is © Google (Apache-2.0). OpenCV, YuNet and
+SFace are Apache-2.0. Qwen models are © Alibaba Cloud under their own licences.
+DT Compute is run by Parsons' D12 lab.

@@ -1,5 +1,7 @@
 # Hello World: Revival of the N80
 
+<img width="928" height="1152" alt="FINAL POSTER PRINT" src="https://github.com/user-attachments/assets/3676a325-131d-4d7f-9352-25de666b1c55" />
+
 A Nokia N80 from 2006, switched back on after twenty years in a drawer, learns to see: point it at something, press a key, and it tells you out loud what it sees.
 The old phone is only the eyes and the voice; a laptop nearby (and, at school, a shared
 AI server) does the thinking.

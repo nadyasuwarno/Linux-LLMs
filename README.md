@@ -167,7 +167,6 @@ It starts the server, opens the dashboard in your browser, and connects to the p
 
 ```
 n80/bt_camera.py      ON THE PHONE. Camera, screen, voice, Bluetooth. Capture → read (3 s) → reset.
-n80/n80_client.py     ON THE PHONE. The older Wi-Fi version, kept for later.
 
 start_n80.sh          The one command to run: starts server.py and bt_bridge.py, opens the dashboard.
 bt_bridge.py          Bluetooth ⇄ server: photos in, sentences out.
@@ -186,10 +185,9 @@ vision/media.py       Resizing, JPEG, Mac speech.
 download_models.py    Fetches the model files into models/.
 run_image.py          Test: one photo, no phone.        (.venv/bin/python run_image.py photo.jpg --phone)
 run_webcam.py         Test: live Mac webcam at N80 size.
-fake_phone.py         Test: pretends to be the N80 (Wi-Fi version), to check the server.
 
 docs/                 The system map.
-archive/              Early experiments on the way here (see archive/README.md).
+archive/              Early experiments and the old Wi-Fi version. Not used (see archive/README.md).
 models/  samples/     Downloaded models; your photos, history, faces and diary (private, not in git).
 ```
 
@@ -232,6 +230,7 @@ The camera sees people, so it matters what it keeps and where it goes.
 | Phone screen shows an old message (e.g. `Press center key to shoot`) | The phone has an old `bt_camera.py`. Send it again (step 7). |
 | The center key does nothing | Use **Options → Take photo**. |
 | It hangs after a few photos | Read `E:\Python\n80_log.txt` on the phone: the last line says which step stopped. |
+| Not sure the Bluetooth link works | `./start_n80.sh --echo` tests only the link, without any vision. |
 | The bridge stops with no message | macOS blocked Bluetooth for that app. Run `./start_n80.sh` from Terminal or VS Code and allow Bluetooth. |
 | `faces: yunet` instead of `mediapipe` | MediaPipe crashed on this Mac. Everything works, except expressions. |
 | Logs | `server.log` and `bridge.log` in this folder; the phone's log is `E:\Python\n80_log.txt`. |
@@ -240,7 +239,7 @@ The camera sees people, so it matters what it keeps and where it goes.
 - Teaching on the keypad: the phone asks *"What is this?"* and you type the answer
   (the idea in [STATEMENT.md](STATEMENT.md)).
 - A switch to send photos to DT Compute first when at school.
-- The Wi-Fi version (`n80/n80_client.py`) for places where Bluetooth is awkward.
+- Bring back the Wi-Fi version (`archive/n80_client.py`) for places where Bluetooth is awkward.
 
 ## 10. Credits
 

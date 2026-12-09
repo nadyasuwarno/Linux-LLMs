@@ -1,4 +1,4 @@
-"""Stage 3: the brain as a server. The N80 (or fake_phone.py) sends photos here.
+"""The brain as a server. bt_bridge.py passes it the N80's photos (start_n80.sh runs both).
 
     python server.py                 # listens on port 8000
     python server.py --mac-say       # the Mac also speaks (handy while testing)
@@ -350,6 +350,6 @@ if __name__ == "__main__":
     print("\nServer ready. Reach it at:")
     print(f"  this Mac:        http://localhost:{a.port}")
     for ip in my_addresses():
-        print(f"  phone on WiFi:   http://{ip}:{a.port}   <- put this IP in n80_client.py")
+        print(f"  phone on WiFi:   http://{ip}:{a.port}   <- only for the old Wi-Fi version (archive/n80_client.py)")
     print()
     app.run(host="0.0.0.0", port=a.port, threaded=True)

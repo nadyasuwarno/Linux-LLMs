@@ -1,9 +1,9 @@
 #!/bin/bash
 # start_n80.sh - one command to connect the N80 over Bluetooth.
-# First, on the phone: Python > Run script > E:bt_camera.py  (wait for "Waiting for Mac (ch 9)")
-# Then here:   ./start_n80.sh            YOLO + narration by the local Ollama model (plain if it's off)
-#              ./start_n80.sh --oracle   + narration rewritten by the LLM on the Oracle node
-#              ./start_n80.sh --echo     Bluetooth link test only
+# First, on the phone: Python > Run script > bt_camera.py  (wait for "Waiting for Mac (ch 20)")
+# Then here:   ./start_n80.sh            the normal way: server + vision model + Bluetooth + dashboard
+#              ./start_n80.sh --echo     Bluetooth link test only (no vision)
+#              ./start_n80.sh --oracle   older option: sentences rephrased by the LLM on the Oracle node
 cd "$(dirname "$0")"
 source .venv/bin/activate
 

@@ -1,7 +1,6 @@
-# Hello World
+# Hello World: Revival of the N80
 
-A Nokia N80 from 2006, switched back on after twenty years in a drawer, learns to see:
-you point it at something, press a key, and it tells you out loud what it sees.
+A Nokia N80 from 2006, switched back on after twenty years in a drawer, learns to see: point it at something, press a key, and it tells you out loud what it sees.
 The old phone is only the eyes and the voice; a laptop nearby (and, at school, a shared
 AI server) does the thinking.
 

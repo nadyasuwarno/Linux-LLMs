@@ -2,6 +2,7 @@
 # start_n80.sh - one command to connect the N80 over Bluetooth.
 # First, on the phone: Python > Run script > bt_camera.py  (wait for "Waiting for Mac (ch 20)")
 # Then here:   ./start_n80.sh            the normal way: server + vision model + Bluetooth + dashboard
+#              ./start_n80.sh --dt       at school: DT Compute answers first, the local model is the backup
 #              ./start_n80.sh --echo     Bluetooth link test only (no vision)
 #              ./start_n80.sh --oracle   older option: sentences rephrased by the LLM on the Oracle node
 cd "$(dirname "$0")"
@@ -44,6 +45,15 @@ else
     SERVER_ARGS="--llm"
   else
     echo "Local model $MODEL not available - plain narration. To use it: open Ollama, then: ollama pull $MODEL"
+  fi
+fi
+
+if [ "$1" == "--dt" ]; then
+  if curl -s -m 5 http://100.95.113.72:8800/v1/models -H "Authorization: Bearer d12" | grep -q d12-qwen-flash; then
+    echo "DT Compute answers first (local model is the backup)."
+    SERVER_ARGS="$SERVER_ARGS --dt"
+  else
+    echo "Can't reach DT Compute (is Tailscale on?). Using the local model first."
   fi
 fi
 

@@ -4,6 +4,7 @@
     python server.py --mac-say       # the Mac also speaks (handy while testing)
     python server.py --llm           # narration rephrased by your node's model
     python server.py --vlm           # on scene change, a vision model names specific objects
+    python server.py --vlm --dt      # ...asking DT Compute first, the local model as backup
 
 It prints the addresses it can be reached at. Open http://localhost:8000 in a
 browser to watch what the phone is seeing.
@@ -41,6 +42,8 @@ ap.add_argument("--llm", action="store_true")
 ap.add_argument("--no-mediapipe", action="store_true")
 ap.add_argument("--vlm", action="store_true",
                 help="on scene change, ask a vision model for specific objects (vision/scene.py)")
+ap.add_argument("--dt", action="store_true",
+                help="with --vlm: ask DT Compute first, the local model only if DT fails (at school)")
 ap.add_argument("--no-people", action="store_true", help="don't recognize taught faces")
 a = ap.parse_args()
 
@@ -49,7 +52,9 @@ narrator = Narrator(use_llm=a.llm)
 watcher = None
 if a.vlm:
     from vision.scene import SceneWatcher
-    watcher = SceneWatcher()
+    from vision import config
+    order = sorted(config.VLM_BACKENDS, key=lambda b: b["name"] != "dt") if a.dt else None
+    watcher = SceneWatcher(order)
 people = None
 if not a.no_people:
     try:

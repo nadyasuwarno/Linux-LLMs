@@ -48,7 +48,7 @@ on this project's own runs.
 | 2 | **Bluetooth** | The phone sends `IMG <size>` and the photo to the laptop, on Bluetooth channel 20. | 0.1–0.2 s |
 | 3 | **Laptop** · `bt_bridge.py` | The bridge receives the photo and hands it to the server. | instant |
 | 4 | **Laptop** · `server.py` + `vision/detector.py` | **YOLO** lists everyday objects ("cup", "person"); **YuNet** finds faces; **SFace** checks them against people you taught (`vision/people.py`). | ~50 ms |
-| 5 | **Laptop** · `vision/scene.py` | A **vision-language model** (Qwen, running in Ollama) gets the photo, YOLO's guesses, any names, and the last 5 things it saw. It answers with the specific objects and one sentence: *"A Mintia mint tin held in a hand."* If it fails, DT Compute answers instead. | 0.7–1.9 s |
+| 5 | **Laptop** · `vision/scene.py` | A **vision-language model** (Qwen, running in Ollama) gets the photo, YOLO's guesses, any names, and the last 5 things it saw. It answers with the specific objects and one sentence: *"A Mintia mint tin held in a hand."* If it fails, DT Compute answers instead (or the other way round with `--dt`, below). | 0.7–1.9 s |
 | 6 | **Laptop** · `vision/history.py` | The photo and the sentence are saved to the history; the sighting goes into the memory for the next prompts. | instant |
 | 7 | **Bluetooth** → **N80** | The sentence goes back as one line of text. The phone shows it, says it out loud, holds it for 3 seconds, then returns to the live camera. | 2–4 s (speaking) |
 
@@ -144,6 +144,16 @@ changes, send it again**: the phone runs its own copy. Everything else runs on t
 
 It starts the server, opens the dashboard in your browser, and connects to the phone.
 
+**At school**, with Tailscale on, use this instead. DT Compute answers first and the
+laptop's model becomes the backup:
+
+```bash
+./start_n80.sh --dt
+```
+
+Your first photo takes a DT box; it goes back after 30 minutes with no photos. If DT
+can't be reached, it says so and uses the local model first.
+
 3. When the phone says `Center/5 or Options>Take photo`, press the center key.
 
 ✅ Worked when the phone says what it sees, and the photo appears on the dashboard.
@@ -237,7 +247,6 @@ The camera sees people, so it matters what it keeps and where it goes.
 **Next steps**
 - Teaching on the keypad: the phone asks *"What is this?"* and you type the answer
   (the idea in [STATEMENT.md](STATEMENT.md)).
-- A switch to send photos to DT Compute first when at school.
 - Bring back the Wi-Fi version (`archive/n80_client.py`) for places where Bluetooth is awkward.
 
 ## 10. Credits

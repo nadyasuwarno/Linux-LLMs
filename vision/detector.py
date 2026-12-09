@@ -11,6 +11,8 @@
      "face_engine": "mediapipe" | "yunet" | "none",
      "ms": 42}
 """
+import subprocess
+import sys
 import time
 
 import cv2
@@ -30,13 +32,14 @@ class Vision:
 
         # 2. Faces + expressions: MediaPipe, if its model file is present.
         self.landmarker = None
-        if use_mediapipe and config.FACE_LANDMARKER.exists():
+        if use_mediapipe and config.FACE_LANDMARKER.exists() and _mediapipe_works():
             try:
                 import mediapipe as mp
                 from mediapipe.tasks.python import BaseOptions, vision as mp_vision
 
                 opts = mp_vision.FaceLandmarkerOptions(
-                    base_options=BaseOptions(model_asset_path=str(config.FACE_LANDMARKER)),
+                    base_options=BaseOptions(model_asset_path=str(config.FACE_LANDMARKER),
+                                             delegate=BaseOptions.Delegate.CPU),
                     num_faces=config.MAX_FACES,
                     output_face_blendshapes=True,
                 )
@@ -125,6 +128,36 @@ class Vision:
 
 
 # -------------------------------------------------------------------- helpers
+_PROBE = """
+import numpy as np, mediapipe as mp
+from mediapipe.tasks.python import BaseOptions, vision as v
+o = v.FaceLandmarkerOptions(
+    base_options=BaseOptions(model_asset_path=MODEL, delegate=BaseOptions.Delegate.CPU),
+    output_face_blendshapes=True)
+lm = v.FaceLandmarker.create_from_options(o)
+lm.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.zeros((240, 320, 3), np.uint8)))
+"""
+
+
+def _mediapipe_works():
+    """On some Macs MediaPipe doesn't raise a normal error: it kills the whole program
+    ("zsh: abort"). So we try it once in a separate, throwaway Python process first.
+    If that process crashes, we skip MediaPipe and use OpenCV YuNet instead."""
+    code = f"MODEL = {str(config.FACE_LANDMARKER)!r}\n" + _PROBE
+    try:
+        r = subprocess.run([sys.executable, "-c", code], capture_output=True, timeout=120)
+    except Exception as e:
+        print(f"[vision] MediaPipe self-test could not run ({e}); using OpenCV YuNet for faces.")
+        return False
+    if r.returncode != 0:
+        err = [l for l in r.stderr.decode(errors="replace").splitlines() if "Check failed" in l or "Error" in l]
+        print("[vision] MediaPipe crashed in its self-test on this computer; using OpenCV YuNet for faces.")
+        if err:
+            print("         reason:", err[-1].strip()[:160])
+        return False
+    return True
+
+
 def expression_from_blendshapes(s):
     """Turn MediaPipe's 52 face scores (0..1) into one word. Simple rules you can tune."""
     if not s:

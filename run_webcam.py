@@ -31,15 +31,34 @@ voice = MacVoice(enabled=not a.quiet)
 
 cam = cv2.VideoCapture(a.camera)
 if not cam.isOpened():
-    raise SystemExit("Can't open the camera. System Settings > Privacy & Security > Camera: allow Terminal.")
+    # First time on a Mac: macOS is showing the "allow camera?" popup. Wait for the answer.
+    print("Waiting for camera permission... click Allow on the popup (up to 30 seconds).")
+    for _ in range(30):
+        time.sleep(1)
+        cam.release()
+        cam = cv2.VideoCapture(a.camera)
+        if cam.isOpened():
+            break
+if not cam.isOpened():
+    raise SystemExit("Can't open the camera. System Settings > Privacy & Security > Camera: "
+                     "turn on the app you're running this in (Terminal or Visual Studio Code), then quit and reopen it.")
 
 print("Running. Press q in the video window to quit.")
 fps = 0.0
+misses = 0
 while True:
     ok, frame = cam.read()
-    if not ok:
-        print("Camera stopped sending frames.")
-        break
+    if not ok or frame is None:
+        # Mac cameras often send a few empty frames while warming up: wait, don't quit.
+        misses += 1
+        if misses == 1:
+            print("Waiting for the camera to warm up...")
+        if misses > 100:   # about 5 seconds of nothing
+            print("The camera isn't sending pictures. Is another app (Zoom, FaceTime, Chrome) using it?")
+            break
+        time.sleep(0.05)
+        continue
+    misses = 0
     if not a.full:
         frame = phone_size(frame)
 

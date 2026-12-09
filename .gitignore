@@ -15,3 +15,6 @@ last_annotated.jpg
 
 # macOS
 .DS_Store
+
+# Run logs (sentences about what the camera saw)
+*.log

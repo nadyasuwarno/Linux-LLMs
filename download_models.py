@@ -8,6 +8,8 @@ FILES = {
         "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task",
     config.YUNET:
         "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx",
+    config.SFACE:   # face fingerprints, for remembering people by name (vision/people.py)
+        "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx",
 }
 
 config.MODELS_DIR.mkdir(exist_ok=True)

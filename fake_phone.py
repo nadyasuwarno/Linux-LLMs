@@ -42,8 +42,10 @@ def photos():
             raise SystemExit("Can't open the webcam (allow Terminal in Privacy & Security > Camera).")
         while True:
             ok, f = cam.read()
-            if ok:
+            if ok and f is not None:
                 yield f
+            else:
+                time.sleep(0.05)   # camera warming up
 
 
 print(urllib.request.urlopen(a.server + "/ping", timeout=5).read().decode().strip(), "- server reachable")

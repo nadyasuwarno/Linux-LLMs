@@ -23,14 +23,14 @@ The concept behind the work is in [STATEMENT.md](STATEMENT.md).*
 <table>
 <tr>
 <td align="center" valign="top" width="20%"><img src="docs/steps/1-turn-on.jpg" width="160" alt="The N80 starting up"><br><b>1. Wake it up</b><br>Hold the power key until the Nokia logo appears.</td>
-<td align="center" valign="top" width="20%"><a href="docs/videos/2-bluetooth.mov"><img src="docs/steps/2-bluetooth.jpg" width="160" alt="Bluetooth settings on the N80"></a><br><b>2. Open a channel</b><br>Turn Bluetooth on, on the phone and on the Mac.</td>
-<td align="center" valign="top" width="20%"><a href="docs/videos/3-run-script.mov"><img src="docs/steps/3-run-script.jpg" width="160" alt="The Python script list on the N80"></a><br><b>3. Give it a voice</b><br>Open Python and run <code>bt_camera.py</code>.</td>
-<td align="center" valign="top" width="20%"><a href="docs/videos/4-terminal.mov"><img src="docs/steps/4-terminal.jpg" width="160" alt="The terminal next to the waiting phone"></a><br><b>4. Wake the brain</b><br>On the Mac, run <code>./start_n80.sh</code> in Terminal.</td>
-<td align="center" valign="top" width="20%"><a href="docs/videos/5-show-the-world.mov"><img src="docs/steps/5-show-the-world.jpg" width="160" alt="The N80 describing a photo it took"></a><br><b>5. Show it the world</b><br>Point, press the center key, and listen.</td>
+<td align="center" valign="top" width="20%"><a href="docs/videos/2-bluetooth.mov"><img src="docs/steps/2-bluetooth.gif" width="160" alt="Bluetooth settings on the N80"></a><br><b>2. Open a channel</b><br>Turn Bluetooth on, on the phone and on the Mac.</td>
+<td align="center" valign="top" width="20%"><a href="docs/videos/3-run-script.mov"><img src="docs/steps/3-run-script.gif" width="160" alt="The Python script list on the N80"></a><br><b>3. Give it a voice</b><br>Open Python and run <code>bt_camera.py</code>.</td>
+<td align="center" valign="top" width="20%"><a href="docs/videos/4-terminal.mov"><img src="docs/steps/4-terminal.gif" width="160" alt="The terminal next to the waiting phone"></a><br><b>4. Wake the brain</b><br>On the Mac, run <code>./start_n80.sh</code> in Terminal.</td>
+<td align="center" valign="top" width="20%"><a href="docs/videos/5-show-the-world.mov"><img src="docs/steps/5-show-the-world.gif" width="160" alt="The N80 describing a photo it took"></a><br><b>5. Show it the world</b><br>Point, press the center key, and listen.</td>
 </tr>
 </table>
 
-Click a photo for its short video. These five steps are for every session. The first time, do the one-time setup in
+Click a step to watch its full video. These five steps are for every session. The first time, do the one-time setup in
 [Run it](#5-run-it) first.
 
 ![Hello World system map](docs/hello_world_system_map.png)
@@ -221,7 +221,7 @@ download_models.py    Fetches the model files into models/.
 run_image.py          Test: one photo, no phone.        (.venv/bin/python run_image.py photo.jpg --phone)
 run_webcam.py         Test: live Mac webcam at N80 size.
 
-docs/                 The system map, step photos and step videos.
+docs/                 The system map, step pictures and step videos.
 archive/              Early experiments and the old Wi-Fi version. Not used (see archive/README.md).
 models/  samples/     Downloaded models; your photos, history, faces and diary (private, not in git).
 ```

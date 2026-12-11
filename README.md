@@ -1,13 +1,39 @@
 # Hello World: Revival of the N80
 
-A Nokia N80 from 2006, switched back on after twenty years in a drawer, learns to see: point it at something, press a key, and it tells you out loud what it sees.
-The old phone is only the eyes and the voice; a laptop nearby (and, at school, a shared
-AI server) does the thinking.
+*Giving old tech eyes.*
 
-![Hello World system map](docs/hello_world_system_map.png)
+In 2006 the Nokia N80 was the future: a camera, a big bright screen, a voice of its own.
+Then the world moved on, and it went into a drawer. Its screen still lights up. Its
+camera still works. It just never knew what it was looking at.
+
+Hello World gives it eyes. Point it at something, press one key, and twenty years later
+the phone speaks again:
+
+> "A brown notebook held in a hand, with a white mouse nearby."
+
+The phone doesn't become smarter. It gets a companion: a laptop nearby does the
+seeing, and the old phone does what it always did best, looking and talking. If there
+is an old device in your drawer, consider this an invitation to wake it up.
 
 *PSAM 5600 B: Small Linux Devices, Large Language Models. Parsons, Fall 2026.
 The concept behind the work is in [STATEMENT.md](STATEMENT.md).*
+
+## How it works, in five steps
+
+<table>
+<tr>
+<td align="center" valign="top" width="20%"><img src="docs/steps/1-turn-on.jpg" width="160" alt="The N80 starting up"><br><b>1. Wake it up</b><br>Hold the power key until the Nokia logo appears.</td>
+<td align="center" valign="top" width="20%"><img src="docs/steps/2-bluetooth.jpg" width="160" alt="Bluetooth settings on the N80"><br><b>2. Open a channel</b><br>Turn Bluetooth on, on the phone and on the Mac.</td>
+<td align="center" valign="top" width="20%"><img src="docs/steps/3-run-script.jpg" width="160" alt="The Python script list on the N80"><br><b>3. Give it a voice</b><br>Open Python and run <code>bt_camera.py</code>.</td>
+<td align="center" valign="top" width="20%"><img src="docs/steps/4-terminal.jpg" width="160" alt="The terminal next to the waiting phone"><br><b>4. Wake the brain</b><br>On the Mac, run <code>./start_n80.sh</code> in Terminal.</td>
+<td align="center" valign="top" width="20%"><img src="docs/steps/5-show-the-world.jpg" width="160" alt="The N80 describing a photo it took"><br><b>5. Show it the world</b><br>Point, press the center key, and listen.</td>
+</tr>
+</table>
+
+These five steps are for every session. The first time, do the one-time setup in
+[Run it](#5-run-it) first.
+
+![Hello World system map](docs/hello_world_system_map.png)
 
 ---
 
@@ -96,7 +122,7 @@ The first install takes a few minutes and about 1 GB (YOLO brings PyTorch and Op
 .venv/bin/python download_models.py
 ```
 
-✅ Worked when the last line says `All models ready.`
+You'll know it worked when the last line says `All models ready.`
 
 **3. The vision model.** Install Ollama from [ollama.com](https://ollama.com), open it,
 then:
@@ -144,8 +170,8 @@ changes, send it again**: the phone runs its own copy. Everything else runs on t
 
 It starts the server, opens the dashboard in your browser, and connects to the phone.
 
-**At school**, with Tailscale on, use this instead. DT Compute answers first and the
-laptop's model becomes the backup:
+**With DT Compute.** If Tailscale is on (it works anywhere, not only at school), use this
+instead. DT Compute answers first and the laptop's model becomes the backup:
 
 ```bash
 ./start_n80.sh --dt
@@ -156,7 +182,7 @@ can't be reached, it says so and uses the local model first.
 
 3. When the phone says `Center/5 or Options>Take photo`, press the center key.
 
-✅ Worked when the phone says what it sees, and the photo appears on the dashboard.
+You'll know it worked when the phone says what it sees, and the photo appears on the dashboard.
 
 ## 6. Frameworks and models
 
@@ -178,7 +204,7 @@ can't be reached, it says so and uses the local model first.
 n80/bt_camera.py      ON THE PHONE. Camera, screen, voice, Bluetooth. Capture → read (3 s) → reset.
 
 start_n80.sh          The one command to run: starts server.py and bt_bridge.py, opens the dashboard.
-bt_bridge.py          Bluetooth ⇄ server: photos in, sentences out.
+bt_bridge.py          Bluetooth to server: photos in, sentences out.
 bt_rfcomm.py          Opens the Bluetooth channel to the phone (macOS IOBluetooth).
 server.py             The brain + the dashboard at http://localhost:8000.
 
@@ -195,7 +221,7 @@ download_models.py    Fetches the model files into models/.
 run_image.py          Test: one photo, no phone.        (.venv/bin/python run_image.py photo.jpg --phone)
 run_webcam.py         Test: live Mac webcam at N80 size.
 
-docs/                 The system map.
+docs/                 The system map and the step photos.
 archive/              Early experiments and the old Wi-Fi version. Not used (see archive/README.md).
 models/  samples/     Downloaded models; your photos, history, faces and diary (private, not in git).
 ```
